@@ -2,29 +2,31 @@ import { Canvas } from './canvas.js';
 import { Particle } from '../particles/base.js';
 
 export class Draw {
-  private static _initialized: boolean = false;
+  private static _running: boolean = false;
   private static _activeParticles: Particle[] = [];
 
-  public static init() {
-    if (!this._initialized) {
-      this._initialized = true;
+  public static addParticle(particle: Particle) {
+    this._activeParticles.push(particle);
+    if (!this._running) {
+      this._running = true;
       window.requestAnimationFrame(() => this.draw());
     }
   }
 
-  public static addParticle(particle: Particle) {
-    this.init();
-    this._activeParticles.push(particle);
-  }
-
   private static draw() {
+    this._activeParticles = this._activeParticles.filter(particle => !particle.tooOld);
+    if (!this._activeParticles.length) {
+      // Nothing left to draw: stop until the next particle is added
+      this._running = false;
+      Canvas.remove();
+      return;
+    }
     Canvas.init();
     if (!Canvas.ctx) {
+      this._running = false;
       throw new Error('Canvas is not initialized');
     }
-    Canvas.ctx.clearRect(0, 0, Canvas.width, Canvas.width); // clear canvas
-
-    this._activeParticles = this._activeParticles.filter(particle => !particle.tooOld);
+    Canvas.clear();
     this._activeParticles.forEach(particle => particle.draw());
 
     window.requestAnimationFrame(() => this.draw());
